@@ -73,7 +73,7 @@ Spring Boot web app, layered. **Spring is confined to `web` and `config`**; `dom
 | `config` | all of them; wiring only |
 
 Logging is SLF4J + Logback (`logback-spring.xml`). UI is
-server-rendered Thymeleaf + htmx + Chart.js, all **vendored**; 29 tab panels in six groups
+server-rendered Thymeleaf + htmx + Chart.js, all **vendored**; 30 tab panels in six groups
 (Holdings / Performance / Risk / Quality / Strategies / Tools).
 
 The class inventory per package, the 13 known violations of the table above and why this is
@@ -191,6 +191,7 @@ evidence and the reasoning are in the file.
 | [period-diff.md](docs/period-diff.md) | change Period diff or the TWR | Contributions and brought-forward are two figures, never one; flows count over `(from, to]` |
 | [charts.md](docs/charts.md) | change Contributions or Value over time | Roth's USD seed converts at the FX rate on its earliest ledger date, not today's |
 | [allocation-breakdowns.md](docs/allocation-breakdowns.md) | change sector, style or AI/Tech | The sector table is a partition, the AI/Tech tile an **overlay** — never sum them; the wrapper step runs **before** look-through; cash equivalents never merge into Cash; **today is priced live, history from closes** |
+| [outlook.md](docs/outlook.md) | change the Outlook tab or its class mapping | Volatility is the sd of the **log** return; shocks are capped at ±8 sd; both books share every scenario; a holding nothing can place is **unmapped, never defaulted** |
 | [excel-exports.md](docs/excel-exports.md) | touch any Download Excel button | `setForceFormulaRecalculation(true)` or every formula opens blank; an empty view writes literals, not `SUM` over an empty range |
 | [watchlist.md](docs/watchlist.md) | change the watchlist, alerts or the shared price popup | Alerts are **global to the symbol**, lists are membership only; a signal is the **crossing**, not a daily state; nothing evaluates an order target or Ext% |
 | [reminders.md](docs/reminders.md) | change the Reminders tab, a rule or the send job | Nothing here is evaluated — a reminder fires when the **calendar** says so; earnings reminders are derived, never stored; *Just reported* is on screen but is not a reminder |

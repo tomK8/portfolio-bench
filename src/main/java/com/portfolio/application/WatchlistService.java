@@ -349,7 +349,7 @@ public class WatchlistService {
         if (s == null) return Row.missing(symbol, e.highThresholdPct(), e.moveThresholdPct(),
                 levelOrNull(e.priceAbove()), levelOrNull(e.priceBelow()),
                 levelOrNull(e.targetAbove()), levelOrNull(e.targetBelow()), e.note(),
-                missingReason(symbol), gilts.facts(symbol, null, today));
+                missingReason(symbol), giltFacts(gilts, symbol, null, today));
 
         Live live = computeLive(s, e, today, now, newest.get(ticker), sessions);
 
@@ -372,7 +372,7 @@ public class WatchlistService {
                 live.aboveOutlook(), live.belowOutlook(),
                 live.nearHigh(), live.bigMove(), live.moveDirection(),
                 live.aboveLevel(), live.belowLevel(),
-                false, null, gilts.facts(symbol, s.currentPrice(), today));
+                false, null, giltFacts(gilts, symbol, s.currentPrice(), today));
     }
 
     private QuoteRow buildQuote(Entry e, LocalDate today, Instant now,
@@ -695,75 +695,46 @@ public class WatchlistService {
     }
 
     /**
-     * The two stored gilt maps, decoded once per request instead of once per row: the
-     * identifiers (`gilt_refs`, merged and permanent) and the current redemption yields
-     * (`gilt_yields`, republished every scrape). Both are written by {@link GiltPriceFetchJob}
-     * out of the same hourly response the prices come from.
+     * What the popup shows a bond instead of fundamentals, or null for anything else. The yield
+     * and the maturity date come out of {@link GiltBook}, the one reader of the two stored maps.
      *
-     * <p>Keeping them together is what stops the yield and the maturity date being read by
-     * different code with different ideas about what a missing entry means. Empty is a valid
-     * book — no store configured, or a scrape that has never run — and every lookup through it
-     * degrades to null rather than failing a read.
+     * @param cleanPrice the quote the popup is showing, per £100 nominal — the denominator
+     *                   of the running yield, and null when the gilt has no price yet.
      */
-    private record GiltBook(Map<String, GiltRef> refs, Map<String, BigDecimal> yields) {
+    private static GiltFacts giltFacts(GiltBook gilts, String symbol, BigDecimal cleanPrice, LocalDate today) {
+        if (!Instruments.isBond(symbol)) return null;
+        GiltRef ref = gilts.refs().get(symbol);
+        BigDecimal couponPct = couponPct(symbol);
+        LocalDate maturity = ref == null ? null : ref.maturity();
+        return new GiltFacts(couponPct,
+                maturity == null ? null : MATURITY_LABEL.format(maturity),
+                yearsTo(maturity, today),
+                gilts.yields().get(symbol),
+                runningYieldPct(couponPct, cleanPrice),
+                ref == null ? null : ref.isin(),
+                ref == null ? null : ref.sedol());
+    }
 
-        static GiltBook read(KeyValueStore kv) {
-            if (kv == null) return new GiltBook(Map.of(), Map.of());
-            Map<String, GiltRef> refs = new LinkedHashMap<>();
-            kv.getStringMap(GiltPriceFetchJob.REF_MAP_KEY)
-                    .forEach((symbol, value) -> refs.put(symbol, GiltRef.fromKv(symbol, value)));
-            Map<String, BigDecimal> yields = new LinkedHashMap<>();
-            kv.getStringMap(GiltPriceFetchJob.YIELD_MAP_KEY).forEach((symbol, value) -> {
-                try {
-                    yields.put(symbol, new BigDecimal(value.trim()));
-                } catch (RuntimeException ignored) {
-                    // A yield that no longer parses is a yield we don't have.
-                }
-            });
-            return new GiltBook(refs, yields);
-        }
+    /** The coupon out of the id itself — {@code Instruments.couponOf} returns a fraction. */
+    private static BigDecimal couponPct(String symbol) {
+        BigDecimal fraction = Instruments.couponOf(symbol);
+        return fraction == null ? null : fraction.multiply(HUNDRED).stripTrailingZeros();
+    }
 
-        /**
-         * What the popup shows a bond instead of fundamentals, or null for anything else.
-         *
-         * @param cleanPrice the quote the popup is showing, per £100 nominal — the denominator
-         *                   of the running yield, and null when the gilt has no price yet.
-         */
-        GiltFacts facts(String symbol, BigDecimal cleanPrice, LocalDate today) {
-            if (!Instruments.isBond(symbol)) return null;
-            GiltRef ref = refs.get(symbol);
-            BigDecimal couponPct = couponPct(symbol);
-            LocalDate maturity = ref == null ? null : ref.maturity();
-            return new GiltFacts(couponPct,
-                    maturity == null ? null : MATURITY_LABEL.format(maturity),
-                    yearsTo(maturity, today),
-                    yields.get(symbol),
-                    runningYieldPct(couponPct, cleanPrice),
-                    ref == null ? null : ref.isin(),
-                    ref == null ? null : ref.sedol());
-        }
+    /**
+     * Coupon ÷ clean price, the income a £100 purchase at today's price buys. Null without
+     * both halves, and a matured gilt reads 0 years rather than a negative span.
+     */
+    private static BigDecimal runningYieldPct(BigDecimal couponPct, BigDecimal cleanPrice) {
+        if (couponPct == null || cleanPrice == null || cleanPrice.signum() <= 0) return null;
+        return couponPct.multiply(HUNDRED).divide(cleanPrice, 2, RoundingMode.HALF_UP);
+    }
 
-        /** The coupon out of the id itself — {@code Instruments.couponOf} returns a fraction. */
-        private static BigDecimal couponPct(String symbol) {
-            BigDecimal fraction = Instruments.couponOf(symbol);
-            return fraction == null ? null : fraction.multiply(HUNDRED).stripTrailingZeros();
-        }
-
-        /**
-         * Coupon ÷ clean price, the income a £100 purchase at today's price buys. Null without
-         * both halves, and a matured gilt reads 0 years rather than a negative span.
-         */
-        private static BigDecimal runningYieldPct(BigDecimal couponPct, BigDecimal cleanPrice) {
-            if (couponPct == null || cleanPrice == null || cleanPrice.signum() <= 0) return null;
-            return couponPct.multiply(HUNDRED).divide(cleanPrice, 2, RoundingMode.HALF_UP);
-        }
-
-        private static BigDecimal yearsTo(LocalDate maturity, LocalDate today) {
-            if (maturity == null || today == null) return null;
-            long days = java.time.temporal.ChronoUnit.DAYS.between(today, maturity);
-            if (days <= 0) return BigDecimal.ZERO;
-            return BigDecimal.valueOf(days).divide(new BigDecimal("365.25"), 1, RoundingMode.HALF_UP);
-        }
+    private static BigDecimal yearsTo(LocalDate maturity, LocalDate today) {
+        if (maturity == null || today == null) return null;
+        long days = java.time.temporal.ChronoUnit.DAYS.between(today, maturity);
+        if (days <= 0) return BigDecimal.ZERO;
+        return BigDecimal.valueOf(days).divide(new BigDecimal("365.25"), 1, RoundingMode.HALF_UP);
     }
 
     /**

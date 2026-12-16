@@ -18,7 +18,7 @@ re-fetchable** from Yahoo, Frankfurter or SEC: prices, intraday bars, FX, divide
 earnings dates, fundamentals. Copying them would turn a 40 KB archive that fits in an email
 into a 200 MB one that does not, and buy nothing but an afternoon of backfill.
 
-What cannot be re-fetched is the eleven tables in `BackupService.TABLES`:
+What cannot be re-fetched is the tables in `BackupService.TABLES`:
 
 | | Why it is irreplaceable |
 |---|---|
@@ -28,6 +28,8 @@ What cannot be re-fetched is the eleven tables in `BackupService.TABLES`:
 | `order_group{,_member,_intent}` | Ladders and switches encode an *intention*. Nothing observable implies them |
 | `instrument_aliases`, `ticker_mappings` | Hand-curated. A rename re-keys ledger rows and is not undoable — see [instrument-mappings.md](instrument-mappings.md) |
 | `watchlist` | Symbols and their thresholds |
+| `reminder`, `reminder_mute` | Hand-typed dates and rules, and which earnings reminders were switched off — standing instructions no feed supplies |
+| `outlook_class_mapping` | The user's own class splits for the Outlook. Only overrides are stored; the defaults re-derive from the look-through on every read |
 | `dividend_events`, `portfolio_snapshots` | Cheap to carry, awkward to recreate for past dates |
 
 The list is fixed rather than "everything except the big tables", deliberately: a new table

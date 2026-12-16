@@ -72,6 +72,7 @@ public class BackupService {
             "reminder_mute",          // which earnings reminders were switched off — a standing instruction
             "instrument_aliases",     // hand-curated; a rename re-keys ledger rows, not undoable
             "ticker_mappings",
+            "outlook_class_mapping",  // the user's own class splits for the Outlook; the defaults re-derive
             "portfolio_snapshots");
 
     /** Keep the new archive plus this many older ones. */

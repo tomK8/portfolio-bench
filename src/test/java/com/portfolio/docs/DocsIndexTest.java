@@ -43,7 +43,7 @@ class DocsIndexTest {
      * sides, so it tracks the file rather than leaving it room to grow into. Raising it is a
      * deliberate one-line diff; lowering it is required once the file shrinks.
      */
-    private static final int BUDGET = 21_000;
+    private static final int BUDGET = 21_500;
 
     /** How far {@link #BUDGET} may sit above the file before it counts as drift waiting to happen. */
     private static final int SLACK = 2_000;

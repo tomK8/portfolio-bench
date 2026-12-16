@@ -128,7 +128,7 @@ so the gap stays visible instead of being averaged into a `domain` figure that l
   `ShareClasses` (the declared one-holding pairs), `PriceStats`, `StyleClassifier`,
   `SectorClassifier`, `IndustryGroups`. Sub-packages `domain.swing` / `domain.trend` /
   `domain.momentum` / `domain.range` hold the four backtest engines, `domain.grouping` the
-  table-grouping keys. `domain.model`: `Holding` (Builder; many nullable fields), `AggHolding`,
+  table-grouping keys, `domain.outlook` the forward Monte Carlo (engine, shocks, class mapping, moves). `domain.model`: `Holding` (Builder; many nullable fields), `AggHolding`,
   `CashTransaction`, `OpenOrder` + `OrderStatus`, `OrderGroup` + `GroupType` + `IntendedRung` +
   `Rung` (ladders and share-class switches), `EarningsEvent`, `Reminder`, `Account` + `TransactionType` enums,
   `PriceBar`, `IntradayBar`, `IntradayPrice`, `OperatingLine`.
@@ -178,7 +178,7 @@ so the gap stays visible instead of being averaged into a `domain` figure that l
 Logging is SLF4J + Logback (`logback-spring.xml`); no `System.out` in production code.
 
 UI is server-rendered Thymeleaf + htmx + Chart.js, all **vendored** — see
-[ui-conventions.md](ui-conventions.md). 29 tab panels in six groups
+[ui-conventions.md](ui-conventions.md). 30 tab panels in six groups
 (Holdings / Performance / Risk / Quality / Strategies / Tools). Tools also carries one tab per
 named watchlist, all pointing at the single `panel-watchlist` and told apart by `data-list`.
 

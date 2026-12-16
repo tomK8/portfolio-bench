@@ -826,6 +826,33 @@
             background: rgba(52, 152, 219, 0.10);
         }
 
+        /* Outlook (Risk group). Its tables are .swing-tbl and its notices .value-warnings; only
+           the layout below is its own. */
+        .ol-row input[type=number] { width: 5.2rem; padding: 0.3rem 0.4rem; }
+        .ol-row #ol-amount { width: 8rem; }
+        .ol-row label { white-space: nowrap; }
+        .ol-what-if { font-weight: 600; }
+        .ol-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        .ol-head .subview-toggle { margin: 0.25rem 0; }
+        .ol-used { font-size: 0.85rem; margin: 0.25rem 0; }
+        .ol-results .swing-tbl td.lbl { white-space: normal; }
+        .ol-results .swing-tbl td.up { color: #1a7f37; }
+        .ol-results .swing-tbl td.down { color: #c0392b; }
+        .ol-explain { font-size: 0.8rem; color: #666; margin: 0.15rem 0; max-width: 60rem; }
+        .ol-chart-wrap { height: 340px; margin: 0.75rem 0 1rem; }
+        .ol-details summary { cursor: pointer; font-weight: 600; margin: 0.75rem 0 0.4rem; }
+        .ol-details .swing-tbl td.why { text-align: left; white-space: normal; min-width: 18rem; max-width: 34rem; }
+        .ol-details .swing-tbl tr.ol-unmapped td { background: #fff7e0; }
+        .ol-details .swing-tbl tr.ol-override td.split { font-weight: 600; }
+        .ol-edit { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; padding: 0.4rem 0; }
+        .ol-edit label { font-size: 0.8rem; white-space: nowrap; }
+        .ol-edit input { width: 3.6rem; }
+        .ol-edit .ol-edit-total { font-size: 0.8rem; }
+        html[data-theme="dark"] .ol-explain { color: #9aa4b0; }
+        html[data-theme="dark"] .ol-results .swing-tbl td.up { color: #4cc26a; }
+        html[data-theme="dark"] .ol-results .swing-tbl td.down { color: #ff6b5e; }
+        html[data-theme="dark"] .ol-details .swing-tbl tr.ol-unmapped td { background: #33290f; }
+
         /* Pre-trade limit probe. Its result reuses the .returns-stat tiles (and so their dark
            theme) — the numbers are the table's own columns, just laid out for one instrument. */
         .probe-card {
@@ -2369,6 +2396,7 @@
 <div class="tabs tabs-secondary" data-group="group-risk">
     <button class="tab" data-panel="panel-risk" type="button">Risk</button>
     <button class="tab" data-panel="panel-correlations" type="button">Correlations</button>
+    <button class="tab" data-panel="panel-outlook" type="button">Outlook</button>
 </div>
 
 <div class="tabs tabs-secondary" data-group="group-quality">
@@ -3348,6 +3376,62 @@
     <div style="height: 240px; margin-top: 0.25rem;">
         <canvas id="corr-dr-chart"></canvas>
     </div>
+</section>
+
+<!--
+Outlook: a forward Monte Carlo of the book, and one what-if move on the same scenarios.
+Everything inside is rendered by /js/outlook.js from GET /outlook; this is only the frame.
+-->
+<section class="tab-panel" id="panel-outlook">
+    <p class="muted" style="margin-top: 0">
+        Where the book could be in a few years: 200,000 scenarios of yearly returns for ten asset
+        classes — correlated, with fat tails — and buy and hold. Cash grows at the cash rate and
+        each gilt at its yield to maturity. A move below is run on the <b>same</b> scenarios as the
+        book as it stands, so the difference column is the change itself, not luck of the draw.
+    </p>
+    <form id="ol-form" autocomplete="off">
+        <div class="benchmark-controls ol-row">
+            <label>Assumptions <select id="ol-set"></select></label>
+            <label>Horizon <input id="ol-horizon" type="number" min="0.5" max="30" step="0.5"> years</label>
+            <label>Cash rate <input id="ol-cash" type="number" min="-49" max="49" step="0.05"> %</label>
+            <label>Inflation <input id="ol-inflation" type="number" min="-49" max="49" step="0.1"> %</label>
+            <label>Hurdle <input id="ol-hurdle" type="number" min="-49" max="49" step="0.05"> % a year</label>
+        </div>
+        <div class="benchmark-controls ol-row">
+            <span class="ol-what-if">What if I move £</span>
+            <input id="ol-amount" type="number" min="0" step="1000" placeholder="amount" aria-label="Amount to move (£)">
+            <label>from <select id="ol-from"></select></label>
+            <label>to <select id="ol-to"></select></label>
+            <span id="ol-bond-fields" hidden>
+                <label>at <input id="ol-bond-yield" type="number" step="0.01" aria-label="Bond yield (%)"> %</label>
+                <label>maturing <input id="ol-bond-maturity" type="date"></label>
+            </span>
+            <button type="submit" id="ol-run">Run</button>
+            <button type="button" id="ol-clear" class="link-btn">Clear the move</button>
+            <span id="ol-status" class="muted"></span>
+        </div>
+    </form>
+    <div id="ol-error" class="value-warnings" hidden></div>
+    <div id="ol-warnings" class="value-warnings" hidden></div>
+    <div id="ol-excluded" class="value-warnings" hidden></div>
+    <div class="ol-head">
+        <div class="subview-toggle" id="ol-basis" role="group" aria-label="Show results in">
+            <button type="button" data-basis="nominal" class="active">Pounds</button>
+            <button type="button" data-basis="real">Today's money</button>
+        </div>
+        <p id="ol-used" class="ol-used muted"></p>
+    </div>
+    <div id="ol-results"></div>
+    <div class="ol-chart-wrap"><canvas id="ol-fan" aria-label="Spread of outcomes by year"></canvas></div>
+    <div id="ol-exposures"></div>
+    <details id="ol-mapping-details" class="ol-details">
+        <summary>What each holding is modelled as <span id="ol-mapping-count" class="muted"></span></summary>
+        <div id="ol-mapping"></div>
+    </details>
+    <details class="ol-details">
+        <summary>The assumptions</summary>
+        <div id="ol-assumptions"></div>
+    </details>
 </section>
 
 <section class="tab-panel" id="panel-watchlist">
@@ -4904,6 +4988,7 @@
 <script src="/js/pe-drivers.js"></script>
 <script src="/js/wl-columns.js"></script>
 <script src="/js/ord-filter.js"></script>
+<script src="/js/outlook.js"></script>
 <script src="/js/dashboard.js"></script>
 </body>
 </html>

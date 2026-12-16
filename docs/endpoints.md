@@ -67,6 +67,8 @@ beyond the code, so treat the source as the specification.
 | `GET`/`POST /allocation/targets` | Charts | target-allocation drift |
 | `GET /concentration`, `/currency`, `/correlations`, `/risk` | Charts | `ConcentrationService`, `CurrencyExposureService`, `CorrelationService`, `PortfolioRiskService` |
 | `POST /risk/rate` | Charts | risk-free rate override |
+| `GET /outlook` | Outlook | `OutlookService.report` — the Monte Carlo, the what-if and the class-mapping table in one payload; see [outlook.md](outlook.md) |
+| `POST`/`DELETE /outlook/mapping` | Outlook | `OutlookService.saveMapping` / `resetMapping` — a holding's class split, percent per class |
 | `GET /contributions`, `/portfolio-value` | Charts | `ContributionService`, `PortfolioValueService` |
 | `GET /attribution` | Charts | `AttributionService` |
 | `GET /period-diff` | Charts | `PortfolioReturnService.periodDiff` |

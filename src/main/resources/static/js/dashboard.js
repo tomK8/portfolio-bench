@@ -1047,6 +1047,7 @@
             if (panelId === 'panel-dividends') loadDividends();
             if (panelId === 'panel-position') setupPosition();
             if (panelId === 'panel-correlations') setupCorrelations();
+            if (panelId === 'panel-outlook') setupOutlook();
             if (panelId === 'panel-watchlist') setupWatchlist(listId);
             if (panelId === 'panel-swing') setupSwing();
             if (panelId === 'panel-trend') setupTrend();
@@ -5769,6 +5770,21 @@
 
         var corrSetupDone = false;
         var corrVolChart = null, corrDrChart = null;
+
+        // Outlook (Risk group) lives in /js/outlook.js; it gets the panel helpers this file owns
+        // so its loader follows the same latch / panelLoadFailed / bindOnce rules as the rest.
+        function setupOutlook() {
+            if (!window.Outlook) {
+                panelLoadFailed('panel-outlook', new Error('/js/outlook.js did not load'), setupOutlook);
+                return;
+            }
+            window.Outlook.setup({
+                panelLoadFailed: panelLoadFailed,
+                clearPanelError: clearPanelError,
+                bindOnce: bindOnce,
+                escapeHtml: escapeHtml
+            });
+        }
 
         function setupCorrelations() {
             if (!corrSetupDone) {

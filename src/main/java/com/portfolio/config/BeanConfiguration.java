@@ -29,6 +29,7 @@ import com.portfolio.parser.OrderParser;
 import com.portfolio.parser.IIOrdersParser;
 import com.portfolio.application.LadderService;
 import com.portfolio.application.ShareClassRegistry;
+import com.portfolio.application.OutlookService;
 import com.portfolio.application.SwitchService;
 import com.portfolio.parser.RothOrdersParser;
 import com.portfolio.persistence.EarningsCalendarRepository;
@@ -48,6 +49,7 @@ import com.portfolio.persistence.IntradayPriceRepository;
 import com.portfolio.persistence.FxRateRepository;
 import com.portfolio.persistence.JdbcConnectionFactory;
 import com.portfolio.persistence.KeyValueStore;
+import com.portfolio.persistence.OutlookMappingRepository;
 import com.portfolio.persistence.PriceHistoryRepository;
 import com.portfolio.persistence.SnapshotRepository;
 import com.portfolio.persistence.ReminderRepository;
@@ -537,6 +539,24 @@ public class BeanConfiguration {
                                                         FundamentalsWarmer fundamentalsWarmer) {
         return new SectorBreakdownService(allocationService, fundamentalsRepository, sectorClassifier,
                 industryGroups, fundamentalsWarmer);
+    }
+
+    @Bean
+    public OutlookMappingRepository outlookMappingRepository(JdbcConnectionFactory connections) {
+        return new OutlookMappingRepository(connections);
+    }
+
+    /** The Outlook tab's Monte Carlo — reads the same snapshot and look-through as the sector block. */
+    @Bean
+    public OutlookService outlookService(AllocationService allocationService,
+                                         FundamentalsRepository fundamentalsRepository,
+                                         SectorClassifier sectorClassifier,
+                                         OutlookMappingRepository outlookMappingRepository,
+                                         KeyValueStore keyValueStore,
+                                         ShareClassRegistry shareClassRegistry,
+                                         FundamentalsWarmer fundamentalsWarmer) {
+        return new OutlookService(allocationService, fundamentalsRepository, sectorClassifier,
+                outlookMappingRepository, keyValueStore, shareClassRegistry, fundamentalsWarmer);
     }
 
     @Bean

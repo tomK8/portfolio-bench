@@ -103,6 +103,11 @@ Nasdaq fund takes the fund's non-tech share with it, so Tech falls by a little l
 exposure table shows before, after and the change, and the panel lists what was sold. Debiting
 exactly £X of Tech and nothing else would describe a portfolio no trade produces.
 
+An overdrawn cash box is negative Cash exposure. It counts against what a class holds (the limit is
+the net), but nothing is sold from it, so the proportions are of the positive holdings only.
+Dividing by the net instead sold more than the amount, and the book after the move came out
+smaller by the overdraft. A move buys exactly what it sold, so "Value today" never differs.
+
 ## Results
 
 Per book, at the horizon, in pounds and in today's money (divided by `(1 + inflation)^T`): median,

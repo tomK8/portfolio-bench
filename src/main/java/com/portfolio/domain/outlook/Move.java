@@ -71,6 +71,7 @@ public record Move(From from, To to, double amountGbp) {
         List<Position> out = new ArrayList<>(positions);
         List<Sale> sales = new ArrayList<>();
         String fromLabel;
+        double moved; // what was sold, which is what gets bought: a move neither makes nor loses money
         switch (from) {
             case FromHolding h -> {
                 int i = indexOf(out, h.id());
@@ -80,24 +81,33 @@ public record Move(From from, To to, double amountGbp) {
                     throw new IllegalArgumentException(gbp(amountGbp) + " is more than the "
                             + gbp(p.gbp()) + " held in " + p.label());
                 }
-                out.set(i, p.resized(Math.max(0, p.gbp() - amountGbp)));
-                sales.add(new Sale(p.id(), p.label(), Math.min(amountGbp, p.gbp())));
+                moved = Math.min(amountGbp, p.gbp());
+                out.set(i, p.resized(p.gbp() - moved));
+                sales.add(new Sale(p.id(), p.label(), moved));
                 fromLabel = p.label();
             }
             case FromClass fc -> {
-                double total = 0;
-                for (Position p : out) total += p.exposureTo(fc.cls());
-                if (!(total > 0)) throw new IllegalArgumentException("Nothing is held in " + fc.cls().label());
-                if (amountGbp > total + PENNY) {
-                    throw new IllegalArgumentException(gbp(amountGbp) + " is more than the "
-                            + gbp(total) + " held in " + fc.cls().label());
+                // An overdrawn cash box is negative exposure: it counts against what is held (the
+                // net), but nothing can be sold from it, so the shares are of the positive part.
+                // Dividing by the net instead sells more than the amount and the book shrinks.
+                double net = 0;
+                double sellable = 0;
+                for (Position p : out) {
+                    double e = p.exposureTo(fc.cls());
+                    net += e;
+                    if (e > 0) sellable += e;
                 }
-                double take = Math.min(amountGbp, total);
+                if (!(net > 0)) throw new IllegalArgumentException("Nothing is held in " + fc.cls().label());
+                if (amountGbp > net + PENNY) {
+                    throw new IllegalArgumentException(gbp(amountGbp) + " is more than the "
+                            + gbp(net) + " held in " + fc.cls().label());
+                }
+                moved = Math.min(amountGbp, net);
                 for (int i = 0; i < out.size(); i++) {
                     Position p = out.get(i);
                     double e = p.exposureTo(fc.cls());
                     if (!(e > 0)) continue;
-                    double sold = take * e / total;
+                    double sold = moved * e / sellable;
                     out.set(i, p.resized(Math.max(0, p.gbp() - sold)));
                     sales.add(new Sale(p.id(), p.label(), sold));
                 }
@@ -109,11 +119,11 @@ public record Move(From from, To to, double amountGbp) {
         switch (to) {
             case ToClass tc -> {
                 out.add(Position.mapped("new:" + tc.cls().name(), "Moved into " + tc.cls().label(),
-                        amountGbp, Map.of(tc.cls(), 1.0)));
+                        moved, Map.of(tc.cls(), 1.0)));
                 toLabel = tc.cls().label();
             }
             case ToBond b -> {
-                out.add(Position.bond("new:bond", b.label(), amountGbp, b.yield(), b.yearsToMaturity()));
+                out.add(Position.bond("new:bond", b.label(), moved, b.yield(), b.yearsToMaturity()));
                 toLabel = b.label();
             }
         }

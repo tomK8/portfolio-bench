@@ -78,6 +78,31 @@ class MoveTest {
     }
 
     @Test
+    void anOverdrawnCashBoxIsLeftAloneAndTheBookKeepsItsValue() {
+        // Cash nets to £1,945: £2,000 in one box, £55 overdrawn in another.
+        List<Position> ps = new java.util.ArrayList<>(book());
+        ps.add(Position.mapped("cash:Roth|USD", "Roth · USD cash", -55, Map.of(OutlookClass.CASH, 1.0)));
+        Move all = new Move(new Move.FromClass(OutlookClass.CASH), new Move.ToClass(OutlookClass.GOLD), 1_945);
+        Move.Applied a = all.apply(ps);
+
+        assertEquals(total(ps), total(a.positions()), 1e-9, "dividing by the net sold £55 too much");
+        assertEquals(List.of(new Move.Sale("cash:II|GBP", "II · GBP cash", 1_945)), a.sales());
+        assertEquals(-55, a.positions().get(5).gbp(), 1e-12, "nothing is sold from an overdraft");
+        assertEquals(0, Position.exposures(a.positions()).get("CASH"), 1e-9);
+
+        IllegalArgumentException tooMuch = assertThrows(IllegalArgumentException.class, () ->
+                new Move(new Move.FromClass(OutlookClass.CASH), new Move.ToClass(OutlookClass.GOLD), 2_000).apply(ps));
+        assertEquals("£2,000 is more than the £1,945 held in Cash", tooMuch.getMessage());
+    }
+
+    @Test
+    void aMoveBuysWhatItSold() {
+        // Inside the penny tolerance the sale is capped at the holding, and so is the purchase.
+        Move m = new Move(new Move.FromHolding("NVDA"), new Move.ToClass(OutlookClass.GOLD), 3_000.004);
+        assertEquals(total(book()), total(m.apply(book()).positions()), 1e-12);
+    }
+
+    @Test
     void aPennyOfRoundingOverTheHoldingIsAllowed() {
         Move m = new Move(new Move.FromHolding("NVDA"), new Move.ToClass(OutlookClass.CASH), 3_000.004);
         Move.Applied a = m.apply(book());
